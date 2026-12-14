@@ -1,0 +1,33 @@
+{
+  "name": "pulse-hub",
+  "version": "0.1.0",
+  "description": "Home server for the Pulse gym apps: profiles, exercise library and workout history.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "dev:web": "vite",
+    "build": "vite build",
+    "migrate": "node server/migrate-cli.js",
+    "import": "node server/import/cli.js",
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
+    "demo": "node scripts/demo-data.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "supertest": "^7.3.2",
+    "vite": "^8.4.3"
+  }
+}

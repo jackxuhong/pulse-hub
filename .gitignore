@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+*.log
+# Never commit workout data or exports.
+data/
+exports/
+*.csv
+*.jsonl
+!test/fixtures/**
