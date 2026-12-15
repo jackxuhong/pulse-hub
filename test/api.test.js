@@ -63,6 +63,18 @@ test('changing profiles needs the admin password; reading does not', async () =>
   await request(hub.app).patch('/api/v1/profiles/1').set(auth()).send({ weight: 5 }).expect(400);
 });
 
+test('profile names in English and Chinese', async () => {
+  const patch = (names) => request(hub.app).patch('/api/v1/profiles/1').set(auth()).send({ names });
+  const ed = await patch({ en: '  ', zh: ' 测试跑者 ' }).expect(200);
+  assert.deepEqual(ed.body.names, { zh: '测试跑者' }, 'trimmed, empty language dropped');
+  assert.equal(ed.body.name, 'Test Runner');
+  const pub = await request(hub.app).get('/api/v1/profiles').expect(200);
+  assert.deepEqual(pub.body.profiles[0].names, { zh: '测试跑者' });
+  await patch({ fr: 'x' }).expect(400);
+  await patch({ zh: 'x'.repeat(81) }).expect(400);
+  await patch('x').expect(400);
+});
+
 test('a device can promote a person; they wait for approval', async () => {
   const pr = await request(hub.app).post('/api/v1/profiles/promote')
     .send({ device: 'treadmill', ref: 'local-7', name: 'Test Guest', age: 30 }).expect(201);

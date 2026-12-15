@@ -10,11 +10,11 @@ token. Errors look like `{"error": "...", "details": [...]}`.
 
 | Call | What it does |
 |---|---|
-| `GET /profiles` | `{"profiles": [...], "server_time_ms"}`. Each profile: `id, name, age, birth_year, sex, weight_kg, weight, weight_unit, height_cm, max_hr, units, settings, status`. Only approved people; email is never sent to devices. `settings` holds per-device presets, keyed by device kind (e.g. `{"treadmill": {...}}`). |
+| `GET /profiles` | `{"profiles": [...], "server_time_ms"}`. Each profile: `id, name, names, age, birth_year, sex, weight_kg, weight, weight_unit, height_cm, max_hr, units, settings, status`. Only approved people; email is never sent to devices. `settings` holds per-device presets, keyed by device kind (e.g. `{"treadmill": {...}}`). `names` holds the name per language (`en`, `zh`), e.g. `{"zh": "奶奶"}`: show `names[app language]`, or `name` if it isn't there. |
 | `GET /profiles/:id` | One profile; a device can use it to see whether a promoted person has been approved (`status`). |
 | `GET /exercises` | `{"body_parts": [...], "exercises": [{id, name, body_part, kind, default_unit, notes, status}]}`, grouped by body part. |
 | `POST /workouts` | One `pulse.workout/1` record ([format](workout-record.md)). `201` stored, `409` already stored (treat as sent), `422` the record has problems (listed in `details`), `400` not JSON. |
-| `POST /profiles/promote` | `{device, ref, name, age or birth_year, weight + weight_unit, sex, max_hr, units}`. Creates a person waiting for approval (`201`), or returns the one already sent with the same `device` + `ref` (`200`). Workouts can be uploaded for its `id` straight away. |
+| `POST /profiles/promote` | `{device, ref, name, names, age or birth_year, weight + weight_unit, sex, max_hr, units}`. Creates a person waiting for approval (`201`), or returns the one already sent with the same `device` + `ref` (`200`). Workouts can be uploaded for its `id` straight away. |
 | `POST /exercises/promote` | `{device, ref, name, body_part, kind, default_unit}`. Same idea; an existing exercise with the same name is returned instead of a new one. |
 | `GET /health` | `{"ok": true, "version", "server_time_ms"}` |
 
@@ -45,7 +45,7 @@ an admin assigns them in the web page. Workouts for a person in the recycle bin 
 
 | Call | What it does |
 |---|---|
-| `POST /profiles`, `PATCH /profiles/:id` | Fields as in `GET /profiles`, plus `email`. Weight as `weight` + `weight_unit` (kg/lb), or `weight_kg`. |
+| `POST /profiles`, `PATCH /profiles/:id` | Fields as in `GET /profiles`, plus `email`. `names` replaces the whole map. Weight as `weight` + `weight_unit` (kg/lb), or `weight_kg`. |
 | `POST /profiles/:id/approve` | Approves a promoted person. |
 | `DELETE /profiles/:id` | Person and their workouts to the recycle bin. |
 | `POST /exercises`, `PATCH /exercises/:id`, `POST /exercises/:id/approve`, `DELETE /exercises/:id` | Same for exercises. |

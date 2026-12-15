@@ -6,6 +6,8 @@ import { Modal, Field, ErrorLine } from './ui.jsx';
 export default function ProfileForm({ profile, onSaved, onClose }) {
   const [f, setF] = useState({
     name: profile?.name ?? '',
+    name_en: profile?.names?.en ?? '',
+    name_zh: profile?.names?.zh ?? '',
     email: profile?.email ?? '',
     birth_year: profile?.birth_year ?? '',
     sex: profile?.sex ?? '',
@@ -23,8 +25,10 @@ export default function ProfileForm({ profile, onSaved, onClose }) {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    const { name_en, name_zh, ...rest } = f;
     const body = {
-      ...f,
+      ...rest,
+      names: { en: name_en, zh: name_zh },
       birth_year: f.birth_year === '' ? null : Number(f.birth_year),
       weight: f.weight === '' ? null : Number(f.weight),
       height_cm: f.height_cm === '' ? null : Number(f.height_cm),
@@ -47,6 +51,8 @@ export default function ProfileForm({ profile, onSaved, onClose }) {
     <Modal title={profile ? `Edit ${profile.name}` : 'Add a person'} onClose={onClose}>
       <form onSubmit={save} className="grid2">
         <Field label="Name"><input value={f.name} onChange={set('name')} autoFocus required maxLength={80} /></Field>
+        <Field label="English name" hint="Shown by apps set to English. Empty uses Name."><input value={f.name_en} onChange={set('name_en')} maxLength={80} /></Field>
+        <Field label="Chinese name" hint="Shown by apps set to Chinese. Empty uses Name."><input value={f.name_zh} onChange={set('name_zh')} maxLength={80} lang="zh" /></Field>
         <Field label="Birth year" hint="Devices get the age from this."><input type="number" value={f.birth_year} onChange={set('birth_year')} min="1900" max={new Date().getFullYear()} /></Field>
         <Field label="Weight">
           <div className="joined">
