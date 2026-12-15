@@ -7,6 +7,9 @@ import { numberIn, oneOf, idParam } from './workouts.js';
 
 export const BODY_PARTS = ['chest', 'back', 'shoulders', 'arms', 'legs', 'core', 'full body', 'cardio', 'other'];
 
+// Languages a profile name can be given in. Apps show names[language], falling back to name.
+const NAME_LANGS = ['en', 'zh'];
+
 const thisYear = () => new Date().getUTCFullYear();
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -21,6 +24,19 @@ export function profileFields(body, { partial = false } = {}) {
     const name = typeof body.name === 'string' ? body.name.trim() : '';
     if (!name || name.length > 80) throw badRequest('A profile needs a name (up to 80 characters).');
     out.name = name;
+  }
+  // Replaces the whole map; a language left empty is dropped.
+  if (has('names')) {
+    if (!isObj(body.names)) throw badRequest('names must be an object, such as {"en": "...", "zh": "..."}.');
+    const names = {};
+    for (const [lang, v] of Object.entries(body.names)) {
+      if (!NAME_LANGS.includes(lang)) throw badRequest(`names can only use: ${NAME_LANGS.join(', ')}.`);
+      const n = typeof v === 'string' ? v.trim() : v;
+      if (n === null || n === '') continue;
+      if (typeof n !== 'string' || n.length > 80) throw badRequest('Each of names must be text, up to 80 characters.');
+      names[lang] = n;
+    }
+    out.names = JSON.stringify(names);
   }
   if (has('email')) {
     const e = body.email === null || body.email === '' ? null : String(body.email).trim();
@@ -63,7 +79,7 @@ export function profileFields(body, { partial = false } = {}) {
   return out;
 }
 
-const PROFILE_COLS = `id, name, email, birth_year, sex, weight_kg, weight_unit, height_cm, max_hr, units, settings, status,
+const PROFILE_COLS = `id, name, names, email, birth_year, sex, weight_kg, weight_unit, height_cm, max_hr, units, settings, status,
   source_device, created_at, updated_at, deleted_at`;
 
 /** What a device or a visitor sees. Email stays on the hub, shown only in admin mode. */
@@ -71,6 +87,7 @@ export function publicProfile(r, { admin = false } = {}) {
   const out = {
     id: String(r.id),
     name: r.name,
+    names: r.names,
     age: r.birth_year ? thisYear() - r.birth_year : null,
     birth_year: r.birth_year,
     sex: r.sex,
