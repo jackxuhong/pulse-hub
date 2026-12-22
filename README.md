@@ -105,7 +105,9 @@ CSV files are added in [server/import/](server/import/index.js) once there is a 
 
 ## API
 
-See [docs/api.md](docs/api.md) and the record format in [docs/workout-record.md](docs/workout-record.md).
+See the [API reference](https://github.com/jackxuhong/pulse-home/blob/main/architecture/api.md) and the
+[workout record format](https://github.com/jackxuhong/pulse-home/blob/main/architecture/workout-record.md) in
+[Pulse Home](https://github.com/jackxuhong/pulse-home), which holds the documents shared by all the Pulse apps.
 
 ## Development
 
