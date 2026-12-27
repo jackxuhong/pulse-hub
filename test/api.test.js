@@ -89,7 +89,7 @@ test('a device can promote a person; they wait for approval', async () => {
   await request(hub.app).post(`/api/v1/profiles/${pr.body.id}/approve`).expect(401);
   await request(hub.app).post(`/api/v1/profiles/${pr.body.id}/approve`).set(auth()).expect(200);
   list = await request(hub.app).get('/api/v1/profiles').expect(200);
-  assert.equal(list.body.profiles.length, 2);
+  assert.deepEqual(list.body.profiles.map((p) => p.name), ['Test Runner', 'Test Guest'], 'oldest first');
 });
 
 test('exercise library: grouped by body part, admin edits, device promotes', async () => {

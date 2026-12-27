@@ -107,7 +107,7 @@ export function publicProfile(r, { admin = false } = {}) {
 export async function listProfiles(pool, { includePending = false } = {}) {
   const r = await pool.query(
     `SELECT ${PROFILE_COLS} FROM profiles WHERE deleted_at IS NULL ${includePending ? '' : "AND status = 'active'"}
-     ORDER BY status, lower(name)`,
+     ORDER BY status, birth_year NULLS LAST, lower(name)`,
   );
   return r.rows;
 }
