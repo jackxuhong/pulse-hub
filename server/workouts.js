@@ -129,6 +129,46 @@ export async function list(pool, q) {
   return r.rows;
 }
 
+/** SQL for a number in a workout's summary block. Anyone on the network can upload one, so it may be anything. */
+const detail = (k) => `CASE WHEN jsonb_typeof(w.details->'${k}') = 'number' THEN (w.details->>'${k}')::float8 END AS ${k}`;
+
+/** The condition for one person's real workouts in a date range, for the charts. */
+function personRange(id, q) {
+  const args = [idParam(id, 'id')];
+  let where = 'w.profile_id = $1 AND w.deleted_at IS NULL AND NOT w.simulated';
+  for (const [k, op] of [['from', '>='], ['to', '<']]) {
+    if (!q[k]) continue;
+    args.push(dateParam(q[k], k));
+    where += ` AND w.started_at ${op} $${args.length}`;
+  }
+  return { where, args };
+}
+
+/** Every workout of a person, oldest first and without a limit: one small row each, no samples. */
+export async function history(pool, id, q) {
+  const { where, args } = personRange(id, q);
+  const r = await pool.query(
+    `SELECT w.id, w.kind, w.activity, w.program, w.source, w.units, w.started_at, w.duration_s, w.moving_s, w.distance_m,
+       w.calories_kcal, w.climb_m, w.hr_avg, w.hr_max, w.hr_zone_s,
+       ${['avg_speed_kmh', 'avg_power_w', 'avg_incline_pct'].map(detail).join(', ')},
+       (SELECT count(*)::int FROM workout_sets s WHERE s.workout_id = w.id) AS set_count
+     FROM workouts w WHERE ${where} ORDER BY w.started_at, w.id`, args);
+  return r.rows;
+}
+
+/** Every strength set of a person, oldest first. A set sent with only a name is matched to the library by name. */
+export async function setHistory(pool, id, q) {
+  const { where, args } = personRange(id, q);
+  const r = await pool.query(
+    `SELECT w.id AS workout_id, w.started_at, e.id::text AS exercise_id, coalesce(e.name, s.exercise_name) AS exercise,
+       e.body_part, s.reps, s.weight_kg, s.weight_value, s.weight_unit, s.duration_s
+     FROM workout_sets s JOIN workouts w ON w.id = s.workout_id
+     LEFT JOIN exercises e ON e.id = s.exercise_id
+       OR (s.exercise_id IS NULL AND e.deleted_at IS NULL AND lower(e.name) = lower(s.exercise_name))
+     WHERE ${where} ORDER BY w.started_at, w.id, s.position`, args);
+  return r.rows;
+}
+
 /** One workout with its samples (as compact column arrays) and sets. */
 export async function get(pool, id, { includeDeleted = false } = {}) {
   const r = await pool.query(

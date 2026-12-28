@@ -59,8 +59,8 @@ export default function App() {
   };
 
   let page;
-  const [section, id] = route;
-  if (section === 'people' && id) page = <Person id={id} />;
+  const [section, id, tab] = route;
+  if (section === 'people' && id) page = <Person id={id} tab={tab} />;
   else if (section === 'me' && id) page = <MyLink key={id} token={id} />;
   else if (section === 'workouts' && id) page = <Workout id={id} />;
   else if (section === 'exercises') page = <Exercises />;
