@@ -35,7 +35,10 @@ finished workout. It runs as a single Docker container and keeps its data in a P
 - **Clock correction.** Each upload carries the device's clock; the hub shifts the start time when a device clock is
   more than two minutes off.
 
-Live data over MQTT and reports/coaching come later; the API leaves room for them.
+A person's page shows their **progress**: a training calendar, time per week by activity or heart-rate zone, strength
+per exercise and body part, and speed or power against heart rate.
+
+Live data over MQTT and coaching come later; the API leaves room for them.
 
 ## Set it up on the home server
 

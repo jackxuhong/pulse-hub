@@ -119,21 +119,3 @@ export function LineChart({ title, points, color = 'var(--acc)', unit = '', heig
     </figure>
   );
 }
-
-/** Bar chart of minutes per week. */
-export function WeekBars({ weeks }) {
-  const max = Math.max(30, ...weeks.map((w) => w.minutes));
-  return (
-    <figure className="bars">
-      <figcaption>Minutes per week</figcaption>
-      <div className="bar-row">
-        {weeks.map((w) => (
-          <div key={w.start.toISOString()} className="bar" title={`Week of ${w.start.toLocaleDateString()}: ${w.minutes} min`}>
-            <div style={{ height: `${(w.minutes / max) * 100}%` }} />
-            <small>{w.start.toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}</small>
-          </div>
-        ))}
-      </div>
-    </figure>
-  );
-}

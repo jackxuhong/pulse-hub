@@ -83,26 +83,3 @@ export function timerSummary(t) {
     laps: ends.map((ms, i) => ({ lap_s: (ms - (ends[i - 1] ?? 0)) / 1000, total_s: ms / 1000 })),
   };
 }
-
-/** Minutes per week for the last `weeks` weeks, oldest first. Weeks start on Monday. */
-export function weeklyMinutes(workouts, weeks = 12, now = new Date()) {
-  const monday = new Date(now);
-  monday.setHours(0, 0, 0, 0);
-  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));
-  const out = [];
-  for (let i = weeks - 1; i >= 0; i--) {
-    const start = new Date(monday);
-    start.setDate(start.getDate() - i * 7);
-    out.push({ start, minutes: 0 });
-  }
-  for (const w of workouts) {
-    const t = new Date(w.started_at);
-    for (let i = out.length - 1; i >= 0; i--) {
-      if (t >= out[i].start) {
-        if (i === out.length - 1 || t < out[i + 1].start) out[i].minutes += (w.duration_s || 0) / 60;
-        break;
-      }
-    }
-  }
-  return out.map((w) => ({ ...w, minutes: Math.round(w.minutes) }));
-}

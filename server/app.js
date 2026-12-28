@@ -95,6 +95,16 @@ export async function createApp(pool, config, { log = console, fetchFn } = {}) {
   api.post('/profiles/:id/approve', admin, async (req, res) => res.json(await L.approve(pool, 'profiles', req.params.id)));
   api.delete('/profiles/:id', admin, async (req, res) => res.json(await L.deleteProfile(pool, req.params.id)));
 
+  // For the charts: everything, without the limit of /workouts, but only the fields they need.
+  api.get('/profiles/:id/history', async (req, res) => {
+    await L.getProfile(pool, req.params.id);
+    res.json({ workouts: await W.history(pool, req.params.id, req.query) });
+  });
+  api.get('/profiles/:id/sets', async (req, res) => {
+    await L.getProfile(pool, req.params.id);
+    res.json({ sets: await W.setHistory(pool, req.params.id, req.query) });
+  });
+
   // ----- private links and email choices -----
   api.get('/me', async (req, res) => {
     const id = await auth.personalId(auth.bearer(req));
