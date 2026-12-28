@@ -26,10 +26,12 @@ export default function Home() {
             <div className="cards">
               {list.map((p) => {
                 const s = byId[p.id];
+                const zh = p.names?.zh;
                 return (
                   <a key={p.id} className={`card person${p.status === 'pending' ? ' pending' : ''}`} href={`#/people/${p.id}`}>
-                    <div className="avatar">{p.name.slice(0, 1).toUpperCase()}</div>
-                    <h3>{p.name}</h3>
+                    {/* Last character of a Chinese name: siblings often share the ones before it. */}
+                    <div className="avatar">{zh ? [...zh].at(-1) : p.name.slice(0, 1).toUpperCase()}</div>
+                    <h3>{p.name}{zh && zh !== p.name && <> <span lang="zh">{zh}</span></>}</h3>
                     <p className="muted">{[p.age && `${p.age}`, p.weight && weight(p.weight, p.weight_unit)].filter(Boolean).join(' · ') || ' '}</p>
                     {p.status === 'pending'
                       ? <p className="tag amber">Sent from {p.source_device ?? 'a device'}, waiting for approval</p>
