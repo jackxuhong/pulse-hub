@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { duration, distance, speed, weight, kgIn, weeklyMinutes, ago } from '../web/src/format.js';
+import { duration, distance, speed, weight, kgIn, weeklyMinutes, ago, timerSummary } from '../web/src/format.js';
 
 test('times, distances and speeds read the way people expect', () => {
   assert.equal(duration(65), '1:05');
@@ -28,4 +28,18 @@ test('minutes are added up per week, oldest week first', () => {
   assert.equal(weeks[2].minutes, 40, 'Monday and Tuesday of this week');
   assert.equal(weeks[1].minutes, 20, 'Sunday belongs to last week');
   assert.equal(ago(new Date(now.getTime() - 3 * 86400_000).toISOString(), now.getTime()), '3 days ago');
+});
+
+test('a timer workout shows its mode, rounds and laps', () => {
+  const tabata = timerSummary({ mode: 'tabata', warmup_s: 10, work_s: 20, rest_s: 10, rounds: 8, rounds_done: 6 });
+  assert.deepEqual(tabata, { mode: 'Tabata', plan: '0:20 work, 0:10 rest', rounds: '6 of 8', sets: null, laps: [] });
+  const custom = timerSummary({ mode: 'custom', rounds: 3, sets: 2, rounds_done: 6 });
+  assert.equal(custom.rounds, '6 of 6');
+  assert.equal(custom.sets, '2 sets of 3');
+  assert.equal(timerSummary({ mode: 'amrap', work_s: 600, rounds_done: 5 }).rounds, '5');
+  assert.deepEqual(timerSummary({ mode: 'stopwatch', laps_ms: [62000, 131000] }).laps,
+    [{ lap_s: 62, total_s: 62 }, { lap_s: 69, total_s: 131 }]);
+  const nothing = { mode: null, plan: null, rounds: null, sets: null, laps: [] };
+  assert.deepEqual(timerSummary(null), nothing);
+  assert.deepEqual(timerSummary({ mode: {}, work_s: 'x', rounds_done: [], laps_ms: 'no' }), nothing);
 });

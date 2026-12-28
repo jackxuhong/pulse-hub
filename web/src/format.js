@@ -60,6 +60,30 @@ export function ago(iso, now = Date.now()) {
 
 export const titleCase = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
+const TIMER_MODES = { stopwatch: 'Stopwatch', countdown: 'Countdown', amrap: 'AMRAP', emom: 'EMOM', tabata: 'Tabata', custom: 'Custom' };
+
+/** A timer workout's block, ready to show. Anyone on the network can upload one, so nothing in it is taken on trust. */
+export function timerSummary(t) {
+  const n = (v) => (Number.isFinite(v) ? v : null);
+  const work = n(t?.work_s);
+  const rest = n(t?.rest_s);
+  const sets = n(t?.sets) ?? 1;
+  const rounds = n(t?.rounds);
+  const done = n(t?.rounds_done);
+  const planned = rounds === null ? null : rounds * sets;
+  const ends = Array.isArray(t?.laps_ms) ? t.laps_ms.filter(Number.isFinite) : [];
+  return {
+    mode: typeof t?.mode === 'string' ? TIMER_MODES[t.mode] ?? titleCase(t.mode) : null,
+    plan: work === null ? null
+      : t.mode === 'emom' ? `every ${duration(work)}`
+      : rest === null ? duration(work) : `${duration(work)} work, ${duration(rest)} rest`,
+    rounds: done === null ? null : planned === null ? String(done) : `${done} of ${planned}`,
+    sets: sets > 1 && rounds !== null ? `${sets} sets of ${rounds}` : null,
+    // Each lap is sent as the time on the clock when it ended.
+    laps: ends.map((ms, i) => ({ lap_s: (ms - (ends[i - 1] ?? 0)) / 1000, total_s: ms / 1000 })),
+  };
+}
+
 /** Minutes per week for the last `weeks` weeks, oldest first. Weeks start on Monday. */
 export function weeklyMinutes(workouts, weeks = 12, now = new Date()) {
   const monday = new Date(now);

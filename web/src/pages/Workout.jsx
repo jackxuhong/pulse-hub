@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { api } from '../api.js';
 import { useAdmin, go } from '../App.jsx';
 import { useLoad, Loading, Confirm, Stat, LineChart, Modal, Field, ErrorLine } from '../components/ui.jsx';
-import { dateTime, distance, duration, speed, titleCase, weight, M_PER_MILE } from '../format.js';
+import { dateTime, distance, duration, speed, timerSummary, titleCase, weight, M_PER_MILE } from '../format.js';
 
 const CHARTS = [
   { field: 'hr', title: 'Heart rate', unit: 'bpm', color: 'var(--bad)' },
@@ -25,6 +25,7 @@ export default function Workout({ id }) {
         const who = d.profile_name ?? d.person_name ?? 'Unassigned';
         const col = (f) => d.samples.fields.indexOf(f);
         const t = col('t_ms');
+        const timer = d.activity === 'timer' ? timerSummary(d.details) : null;
         return (
           <>
             <a className="back" href={d.profile_id ? `#/people/${d.profile_id}` : '#/unassigned'}>← {who}</a>
@@ -49,6 +50,8 @@ export default function Workout({ id }) {
             </div>
             <div className="stats">
               <Stat label="Time" value={duration(d.duration_s)} sub={d.ended === 'early' ? 'stopped early' : null} />
+              {timer?.mode && <Stat label="Timer" value={timer.mode} sub={timer.plan} />}
+              {timer?.rounds && <Stat label="Rounds" value={timer.rounds} sub={timer.sets} />}
               {d.distance_m !== null && <Stat label="Distance" value={distance(d.distance_m, d.units)} />}
               {d.details?.avg_speed_kmh !== undefined && <Stat label="Avg speed" value={speed(d.details.avg_speed_kmh, d.units)} />}
               {d.hr_avg !== null && <Stat label="Heart rate" value={`${d.hr_avg} avg`} sub={d.hr_max ? `${d.hr_max} max` : null} />}
@@ -70,6 +73,7 @@ export default function Workout({ id }) {
                 />
               );
             })}
+            {timer?.laps.length > 0 && <LapsTable laps={timer.laps} />}
             {d.sets.length > 0 && <SetsTable sets={d.sets} />}
             {editing && <EditWorkout workout={d} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); w.reload(); }} />}
             {deleting && (
@@ -116,6 +120,23 @@ function SetsTable({ sets }) {
             <td className="num">{s.reps ?? '–'}</td>
             <td className="num">{s.weight_value === null ? '–' : weight(s.weight_value, s.weight_unit)}</td>
             <td className="num">{s.duration_s ? duration(s.duration_s) : '–'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function LapsTable({ laps }) {
+  return (
+    <table className="list">
+      <thead><tr><th>Lap</th><th className="num">Time</th><th className="num">Total</th></tr></thead>
+      <tbody>
+        {laps.map((l, i) => (
+          <tr key={i}>
+            <td>{i + 1}</td>
+            <td className="num">{duration(l.lap_s)}</td>
+            <td className="num">{duration(l.total_s)}</td>
           </tr>
         ))}
       </tbody>
