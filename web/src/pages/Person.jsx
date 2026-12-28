@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { api } from '../api.js';
+import { api, me } from '../api.js';
 import { useAdmin, go } from '../App.jsx';
 import { useLoad, Loading, Confirm, Stat, WeekBars } from '../components/ui.jsx';
 import ProfileForm from '../components/ProfileForm.jsx';
+import EmailCard from '../components/EmailCard.jsx';
 import WorkoutList from '../components/WorkoutList.jsx';
 import { minutes, weight, weeklyMinutes, distance } from '../format.js';
 
@@ -62,6 +63,7 @@ export default function Person({ id }) {
               </div>
             </div>
             <Loading state={workouts}>{() => <WorkoutList workouts={list} />}</Loading>
+            {p.status === 'active' && (admin.unlocked || me.get()?.id === id) && <EmailCard key={`${p.email}${admin.unlocked}`} id={id} />}
             {editing && <ProfileForm profile={p} onClose={() => setEditing(false)} onSaved={() => { setEditing(false); profile.reload(); }} />}
             {deleting && (
               <Confirm

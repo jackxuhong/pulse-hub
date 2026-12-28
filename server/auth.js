@@ -106,6 +106,33 @@ export function createAuth(pool, config) {
     return h.startsWith('Bearer ') ? h.slice(7).trim() : null;
   };
 
+  // A person's private link: "p.<id>.<link version>.<signature>". What is signed starts with "personal:", which an
+  // admin token's body never can, so neither kind passes for the other.
+  async function personalToken(id, version) {
+    const secret = await setting('session_secret');
+    const sig = crypto.createHmac('sha256', secret).update(`personal:${id}:${version}`).digest('base64url');
+    return `p.${id}.${version}.${sig}`;
+  }
+
+  /** The id of the person a private link belongs to, or null if it is wrong, was reset, or they were deleted. */
+  async function personalId(token) {
+    const m = /^p\.(\d{1,15})\.\d{1,9}\.[\w-]{43}$/.exec(token ?? '');
+    if (!m) return null;
+    const r = await pool.query("SELECT link_version FROM profiles WHERE id = $1 AND deleted_at IS NULL AND status = 'active'", [m[1]]);
+    if (!r.rowCount) return null;
+    const want = Buffer.from(await personalToken(m[1], r.rows[0].link_version));
+    const got = Buffer.from(token);
+    return got.length === want.length && crypto.timingSafeEqual(got, want) ? m[1] : null;
+  }
+
+  /** Express middleware for a person's own things: their private link, or an admin (req.asAdmin). */
+  async function requireSelf(req, _res, next) {
+    const token = bearer(req);
+    req.asAdmin = await checkToken(token);
+    if (req.asAdmin || (await personalId(token)) === req.params.id) return next();
+    next(new HttpError(401, 'This needs your own private link, or the admin password.'));
+  }
+
   /** Express middleware for anything that changes profiles, exercises or recorded workouts. */
   async function requireAdmin(req, _res, next) {
     if (await checkToken(bearer(req))) return next();
@@ -160,5 +187,5 @@ export function createAuth(pool, config) {
     if (password.length > 200) throw badRequest('That password is too long.');
   }
 
-  return { init, status, login, setup, change, checkToken, bearer, requireAdmin };
+  return { init, status, login, setup, change, checkToken, bearer, requireAdmin, requireSelf, personalToken, personalId };
 }

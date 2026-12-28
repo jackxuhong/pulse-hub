@@ -35,6 +35,22 @@ async function purge() {
 await purge();
 setInterval(purge, 3600_000).unref();
 
+let mailing = false;
+async function mail() {
+  if (mailing) return;
+  mailing = true;
+  try {
+    const n = await app.locals.mailer.sendDue();
+    if (n) console.log(`email: sent ${n}`);
+  } catch (e) {
+    console.error('sending email failed:', e.message);
+  } finally {
+    mailing = false;
+  }
+}
+mail();
+setInterval(mail, 300_000).unref();
+
 const server = app.listen(config.port, config.host, () => {
   console.log(`Pulse Hub listening on http://${config.host}:${config.port}`);
 });

@@ -7,6 +7,7 @@ import { HttpError, badRequest } from './errors.js';
 import * as W from './workouts.js';
 import * as L from './library.js';
 import * as Bin from './bin.js';
+import { createMailer } from './mail.js';
 import { importers, runImport } from './import/index.js';
 
 export const VERSION = '0.1.0';
@@ -21,11 +22,14 @@ export const VERSION = '0.1.0';
  * Needs the admin password (Authorization: Bearer <token from /api/v1/admin/login>):
  *   - adding, editing, deleting, approving profiles and exercises; editing and deleting workouts;
  *     restoring or emptying the recycle bin; imports
+ * Needs a person's private link, or the admin password: that person's email choices
  */
-export async function createApp(pool, config, { log = console } = {}) {
+export async function createApp(pool, config, { log = console, fetchFn } = {}) {
   const auth = createAuth(pool, config);
   await auth.init();
+  const mailer = createMailer(pool, config, auth, { log, fetchFn });
   const app = express();
+  app.locals.mailer = mailer;
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
   app.use(helmet({
@@ -90,6 +94,18 @@ export async function createApp(pool, config, { log = console } = {}) {
   });
   api.post('/profiles/:id/approve', admin, async (req, res) => res.json(await L.approve(pool, 'profiles', req.params.id)));
   api.delete('/profiles/:id', admin, async (req, res) => res.json(await L.deleteProfile(pool, req.params.id)));
+
+  // ----- private links and email choices -----
+  api.get('/me', async (req, res) => {
+    const id = await auth.personalId(auth.bearer(req));
+    if (!id) throw new HttpError(401, 'This link no longer works. Ask for a new one.');
+    res.json({ id });
+  });
+  api.get('/profiles/:id/mail', auth.requireSelf, async (req, res) => res.json(await mailer.choices(req.params.id, { admin: req.asAdmin })));
+  api.patch('/profiles/:id/mail', auth.requireSelf, async (req, res) => res.json(await mailer.choose(req.params.id, req.body, { admin: req.asAdmin })));
+  api.post('/profiles/:id/mail/test', admin, async (req, res) => res.json(await mailer.sendTest(req.params.id)));
+  api.post('/profiles/:id/link/reset', admin, async (req, res) => res.json(await mailer.resetLink(req.params.id)));
+  api.get('/mail/status', admin, async (_req, res) => res.json(await mailer.status()));
 
   // ----- exercise library -----
   api.get('/exercises', async (req, res) => {

@@ -12,7 +12,7 @@ finished workout. It runs as a single Docker container and keeps its data in a P
 
 ## How it fits
 
-- **The devices start every connection; the hub starts none.** When a device starts it downloads the profiles and
+- **The devices start every connection.** The hub starts none, unless you [turn on emails](#summary-emails). When a device starts it downloads the profiles and
   the exercise library and caches them. When a workout ends it uploads the record. If the hub can't be reached, the
   device keeps working from its cache and sends the waiting workouts later.
 - **Profiles and exercises are managed on the hub.** A person or exercise kept on one device only can be sent with
@@ -27,6 +27,8 @@ finished workout. It runs as a single Docker container and keeps its data in a P
   devices just pick a person. Adding, editing or deleting profiles and exercises, and editing or deleting workouts,
   needs the **admin password**. Devices upload new workouts without it: an upload can only add a record, never
   change or replace one.
+- **Private links.** Each person has a link that opens their page and lets them change their own email choices without
+  the admin password. An admin copies or resets it on the person's page. Whoever has the link has that access.
 - **Nothing is lost by accident.** Every delete asks first and goes to the **recycle bin**, where it can be restored
   for 30 days before it is removed for good. Deleting a person takes their workouts to the bin with them, and
   restoring the person brings them back.
@@ -83,6 +85,20 @@ hash. Use **Unlock admin** in the page to make changes, and **Lock** when done.
 | `PULSE_BIN_DAYS` | `30` | Days deleted things stay in the recycle bin. |
 | `PULSE_CLOCK_TOLERANCE_S` | `120` | Device clocks further off than this are corrected. |
 | `PULSE_ADMIN_SESSION_HOURS` | `12` | How long an admin unlock lasts. |
+| `PULSE_RESEND_KEY` | none | A [Resend](https://resend.com) API key; a sending-only key is enough. Without it the hub sends no email. |
+| `PULSE_MAIL_FROM` | none | Sender, e.g. `Pulse Hub <pulse@example.com>`. Needed with a key. |
+| `PULSE_PUBLIC_URL` | none | This hub's address, for links in emails. Needed with a key. |
+| `PULSE_TIMEZONE` | none | Such as `Europe/London`: when a day, week and month start. Needed with a key. |
+
+### Summary emails
+
+People can get a summary of their week (Mondays) and month (the 1st), at 08:00 or up to two days later if the hub was
+off. It is off for everyone at first. Add the person's email address, open their page as admin, and give them their
+**private link**; only they can turn the emails on. The Admin page lists what was sent and what failed.
+
+Without a domain of your own at Resend, send from `onboarding@resend.dev`; Resend then delivers only to the address of
+your own Resend account. The emails hold workout totals and records, but no heart rate, weight or age. Their links work
+only on the home network, or through a VPN into it. Don't open the hub to the internet for them.
 
 ### Backups
 
@@ -132,7 +148,7 @@ TEST_DATABASE_URL=postgres://pulse:local-dev-only@localhost:5432/pulse_test npm 
 `docker compose up --build` runs the hub with its own throwaway Postgres for a quick try on a laptop.
 
 Layout: `server/` is the Express API (`app.js` routes, `records.js` checks uploads, `workouts.js`, `library.js`,
-`bin.js`, `auth.js`, `import/`), `db/migrations/` the schema, `web/` the React page (built into `dist/` and served by
+`bin.js`, `auth.js`, `mail.js` and `summary.js` (emails), `import/`), `db/migrations/` the schema, `web/` the React page (built into `dist/` and served by
 the hub), `test/` the tests.
 
 ## Privacy
