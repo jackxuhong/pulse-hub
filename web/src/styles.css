@@ -132,3 +132,5 @@ figcaption { font-size: 13px; color: var(--fg); margin-bottom: 6px; }
   .grid2 { grid-template-columns: 1fr; }
   .list th:nth-child(n + 5), .list td:nth-child(n + 5) { display: none; }
 }
+
+.email h2 { margin-top: 0; }

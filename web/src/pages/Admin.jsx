@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useAdmin } from '../App.jsx';
-import { useLoad, Field, ErrorLine } from '../components/ui.jsx';
+import { useLoad, Loading, Field, ErrorLine } from '../components/ui.jsx';
 
 export default function Admin() {
   const admin = useAdmin();
@@ -11,6 +11,7 @@ export default function Admin() {
       <h1>Admin</h1>
       <div className="groups">
         <ImportCard />
+        <EmailStatus />
         <PasswordCard />
       </div>
     </>
@@ -69,6 +70,30 @@ function ImportCard() {
         <button disabled={!file || busy} onClick={() => run(true)}>Check the file</button>
         <button className="primary" disabled={!file || busy} onClick={() => run(false)}>Import</button>
       </div>
+    </section>
+  );
+}
+
+function EmailStatus() {
+  const mail = useLoad('/mail/status');
+  return (
+    <section className="card">
+      <h3>Summary emails</h3>
+      <Loading state={mail}>
+        {(m) => (
+          <>
+            <p className="muted">
+              {m.configured ? "Email is set up. People turn their own emails on from their private link, which you can copy on their page."
+                : "Email isn't set up. Add PULSE_RESEND_KEY and the settings beside it, then start the hub again."}
+            </p>
+            {m.log.map((x) => (
+              <p key={`${x.profile_id}${x.kind}${x.period}`} className={x.status === 'failed' ? 'error' : ''}>
+                {x.name}, {x.kind} from {x.period}: {x.status === 'sending' ? 'started, not known whether it was sent' : x.status}{x.error && `. ${x.error}`}
+              </p>
+            ))}
+          </>
+        )}
+      </Loading>
     </section>
   );
 }

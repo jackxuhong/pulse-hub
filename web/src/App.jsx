@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback, createContext, useContext } from 'react';
-import { api, adminToken } from './api.js';
+import { api, adminToken, me } from './api.js';
 import { Modal, Field, ErrorLine } from './components/ui.jsx';
 import Home from './pages/Home.jsx';
 import Person from './pages/Person.jsx';
@@ -61,6 +61,7 @@ export default function App() {
   let page;
   const [section, id] = route;
   if (section === 'people' && id) page = <Person id={id} />;
+  else if (section === 'me' && id) page = <MyLink key={id} token={id} />;
   else if (section === 'workouts' && id) page = <Workout id={id} />;
   else if (section === 'exercises') page = <Exercises />;
   else if (section === 'bin') page = <Bin />;
@@ -89,6 +90,23 @@ export default function App() {
       {unlocking && <UnlockDialog configured={admin.configured} onDone={admin.signedIn} onClose={() => setUnlocking(false)} />}
     </AdminContext.Provider>
   );
+}
+
+/** A person's private link: remembers them for this tab, then swaps the link for their page in the address bar. */
+function MyLink({ token }) {
+  const [error, setError] = useState(null);
+  useEffect(() => {
+    api('/me', { token })
+      .then(({ id }) => {
+        me.set({ id, token });
+        window.location.replace(`#/people/${id}`);
+      })
+      .catch((e) => {
+        me.set(null);
+        setError(e.message);
+      });
+  }, [token]);
+  return error ? <p className="error" role="alert">{error}</p> : <p className="muted">Loading…</p>;
 }
 
 function UnlockDialog({ configured, onDone, onClose }) {

@@ -10,15 +10,15 @@ export function testDbConfig() {
   return { ...db, database: process.env.PGDATABASE_TEST || 'pulse_test' };
 }
 
-export async function freshHub(env = {}) {
+export async function freshHub(env = {}, options = {}) {
   const pool = createPool(testDbConfig());
   const name = (await pool.query('SELECT current_database() AS d')).rows[0].d;
   if (!/test/.test(name)) throw new Error(`refusing to wipe database "${name}": its name must contain "test"`);
-  await pool.query(`DROP TABLE IF EXISTS workout_sets, workout_samples, workouts, exercises, profiles, settings,
+  await pool.query(`DROP TABLE IF EXISTS mail_log, workout_sets, workout_samples, workouts, exercises, profiles, settings,
     schema_migrations CASCADE`);
   await migrate(pool);
   const config = { ...loadConfig({ ...process.env, PULSE_ADMIN_PASSWORD: '', ...env }), logRequests: false, webDir: '/nonexistent' };
-  const app = await createApp(pool, config, { log: {} });
+  const app = await createApp(pool, config, { log: {}, ...options });
   return { pool, app, config };
 }
 
