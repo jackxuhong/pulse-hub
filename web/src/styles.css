@@ -191,6 +191,7 @@ figcaption { font-size: 13px; color: var(--fg); margin-bottom: 6px; }
 .petal { fill: var(--act-strength); }
 .petal-before { stroke: var(--fg); stroke-width: 2; fill: none; }
 .bubble { stroke: var(--panel); stroke-width: 2; fill-opacity: 0.9; }
+.split line { stroke: var(--mute); stroke-dasharray: 3 4; }
 .change line { stroke: var(--fg); stroke-width: 2; }
 .change circle { fill: var(--panel); stroke: var(--fg); stroke-width: 2; }
 .focus { fill: none; stroke: var(--fg); stroke-width: 2; }

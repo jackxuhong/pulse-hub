@@ -86,7 +86,18 @@ test('fitness: the last 6 weeks against the 6 before, or nothing with too little
   assert.equal(change(8, 155).verdict, 'harder');
   assert.equal(change(10, 160).verdict, 'mixed');
   assert.equal(change(9.1, 151).verdict, 'same');
-  assert.equal(P.fitnessChange([...old, p(1, 10, 140), p(2, 10, 140)], now), null);
+  assert.deepEqual(P.fitnessChange([...old, p(1, 10, 140), p(2, 10, 140)], now), { before: { n: 3 }, after: { n: 2 }, verdict: null });
+});
+
+test('fitness: more walks than before is not a change of fitness', () => {
+  const now = local(2026, 12, 28);
+  const many = (n, from, effort, hr) => Array.from({ length: n }, (_, i) => ({ date: P.addDays(now, -from - i), effort, hr }));
+  const points = [...many(3, 50, 5.5, 120), ...many(6, 60, 9, 150), ...many(6, 1, 5.5, 120), ...many(3, 20, 9, 150)];
+  assert.notEqual(P.fitnessChange(points, now).verdict, 'same', 'all together it looks like one');
+  const groups = P.fitnessGroups(points, 'treadmill');
+  assert.deepEqual(groups.map((g) => [g.name, P.fitnessChange(g.points, now).verdict]), [['Walks', 'same'], ['Runs', 'same']]);
+  assert.deepEqual(P.fitnessGroups([{ effort: P.RUN_KMH }], 'treadmill').map((g) => g.name), ['Runs'], 'no empty group');
+  assert.deepEqual(P.fitnessGroups([{ effort: 5 }, { effort: 200 }], 'bike').map((g) => g.points.length), [2], 'watts are not split');
 });
 
 test('stream: every week is there and adds up to the calendar', () => {

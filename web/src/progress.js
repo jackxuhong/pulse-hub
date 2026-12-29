@@ -174,6 +174,15 @@ export function incline(w) {
 }
 export const FLAT_PCT = 2;
 export const MIN_FITNESS_S = 600;
+// ponytail: one line on the average speed, so a session of half walking and half running lands on either side.
+// Split by the one-second points if that misleads. Pulse Run's 8 km/h is for the speed of the moment, not an average with a warm-up in it.
+export const RUN_KMH = 7;
+
+/** What may be compared with each other: walks with walks and runs with runs, or a change of mix looks like a change of fitness. */
+export const fitnessGroups = (points, activity) => (activity === 'bike' ? [{ name: 'Rides', points }] : [
+  { name: 'Walks', points: points.filter((p) => p.effort < RUN_KMH) },
+  { name: 'Runs', points: points.filter((p) => p.effort >= RUN_KMH) },
+]).filter((g) => g.points.length);
 
 /** Runs (speed) or rides (power) that can be placed against heart rate, and why the others can't. */
 export function fitnessPoints(workouts, activity, { flatOnly = true } = {}) {
@@ -193,14 +202,14 @@ export function fitnessPoints(workouts, activity, { flatOnly = true } = {}) {
   return { points, left };
 }
 
-/** The last 6 weeks against the 6 before. null unless both have at least 3 workouts. */
+/** The last 6 weeks against the 6 before. Without a verdict unless both have at least 3 workouts. */
 export function fitnessChange(points, now = new Date()) {
   const mid = addDays(now, -42);
   const old = addDays(now, -84);
   const mean = (list) => ({ effort: list.reduce((n, p) => n + p.effort, 0) / list.length, hr: list.reduce((n, p) => n + p.hr, 0) / list.length, n: list.length });
   const after = points.filter((p) => p.date > mid && p.date <= now);
   const before = points.filter((p) => p.date > old && p.date <= mid);
-  if (after.length < 3 || before.length < 3) return null;
+  if (after.length < 3 || before.length < 3) return { before: { n: before.length }, after: { n: after.length }, verdict: null };
   const a = mean(after);
   const b = mean(before);
   // Within 2 % is the same: day-to-day scatter is larger than that.

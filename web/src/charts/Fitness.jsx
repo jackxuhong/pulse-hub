@@ -3,7 +3,7 @@ import { extent } from 'd3-array';
 import { scaleLinear, scaleSqrt } from 'd3-scale';
 import { duration } from '../format.js';
 import { go } from '../App.jsx';
-import { fitnessChange, fitnessPoints, MIN_FITNESS_S, FLAT_PCT } from '../progress.js';
+import { fitnessChange, fitnessGroups, fitnessPoints, MIN_FITNESS_S, FLAT_PCT, RUN_KMH } from '../progress.js';
 import { ChartCard, Choice, Grid, longDate, pointer, Readout, useCursor, useWidth } from './common.jsx';
 
 const M = { left: 44, right: 20, top: 16, bottom: 40 };
@@ -32,7 +32,8 @@ export default function Fitness({ workouts, all, range, units }) {
   const t1 = Math.min(Date.now(), +range.to);
   const asOf = new Date(t0 + ((t1 - t0) * part) / 100);
   const seen = points.filter((p) => p.date <= asOf || part === 100);
-  const change = fitnessChange(fitnessPoints(all, activity, { flatOnly }).points, asOf);
+  const groups = fitnessGroups(fitnessPoints(all, activity, { flatOnly }).points, activity).map((g) => ({ name: g.name, change: fitnessChange(g.points, asOf) }));
+  const changes = groups.filter((g) => g.change.verdict);
   const [i, setI, keys] = useCursor(seen.length, (n) => go(`workouts/${encodeURIComponent(seen[n].id)}`));
 
   useEffect(() => {
@@ -47,7 +48,7 @@ export default function Fitness({ workouts, all, range, units }) {
   const conv = (v) => (!bike && imperial ? v / 1.609344 : v);
   const unit = bike ? 'W' : imperial ? 'mph' : 'km/h';
   const effort = (v) => `${bike ? Math.round(v) : conv(v).toFixed(1)} ${unit}`;
-  const both = change ? [change.before, change.after] : [];
+  const both = changes.flatMap((g) => [g.change.before, g.change.after]);
   const [x0, x1] = extent([...points, ...both], (p) => conv(p.effort));
   const [y0, y1] = extent([...points, ...both], (p) => p.hr);
   const padX = bike ? 10 : 0.5;
@@ -56,6 +57,8 @@ export default function Fitness({ workouts, all, range, units }) {
   const r = scaleSqrt([0, 3600], [0, 17]).clamp(true);
   const color = scaleLinear([t0, Math.max(t0 + 1, t1)], [OLD, NEW]).clamp(true);
   const px = (p) => x(conv(p.effort));
+  const line = x(conv(RUN_KMH));
+  const split = !bike && line > M.left + 60 && line < width - M.right - 40;
   const nearest = (e) => {
     const [mx, my] = pointer(e);
     let best = null;
@@ -77,13 +80,13 @@ export default function Fitness({ workouts, all, range, units }) {
       controls={(
         <>
           {has('treadmill') && has('bike') && <Choice label="Machine" value={activity} options={[['treadmill', 'Treadmill'], ['bike', 'Bike']]} onChange={(v) => { setPicked(v); setI(null); }} />}
-          {!bike && <label className="check"><input type="checkbox" checked={flatOnly} onChange={(e) => { setFlatOnly(e.target.checked); setI(null); }} /> Flat runs only</label>}
+          {!bike && <label className="check"><input type="checkbox" checked={flatOnly} onChange={(e) => { setFlatOnly(e.target.checked); setI(null); }} /> Flat only</label>}
         </>
       )}
       table={{ head: ['Workout', bike ? 'Average power' : 'Average speed', 'Average heart rate', 'Time', ...(bike ? [] : ['Incline'])], rows: points.map((p) => [longDate(p.date), effort(p.effort), p.hr, duration(p.seconds), ...(bike ? [] : [p.incline === null ? 'unknown' : `${p.incline.toFixed(1)} %`])]).reverse() }}
     >
       <div ref={ref}>
-        {!points.length && <p className="muted">No workouts to place here in this period. It needs {bike ? 'rides' : 'runs'} of {MIN_FITNESS_S / 60} minutes or more with heart rate.</p>}
+        {!points.length && <p className="muted">No workouts to place here in this period. It needs {bike ? 'rides' : 'walks or runs'} of {MIN_FITNESS_S / 60} minutes or more with heart rate.</p>}
         {points.length > 0 && width > 0 && (
           <svg
             width={width} height={H} role="img" aria-label={`${bike ? 'Power' : 'Speed'} against heart rate, one bubble per workout. Arrow keys move, Enter opens the workout.`} {...keys}
@@ -95,13 +98,20 @@ export default function Fitness({ workouts, all, range, units }) {
             {x.ticks(Math.max(3, Math.floor(width / 110))).map((t) => <text key={t} className="tick" x={x(t)} y={H - M.bottom + 17} textAnchor="middle">{t}</text>)}
             <text className="tick" x={width - M.right} y={H - 6} textAnchor="end">{bike ? 'Average power' : 'Average speed'}, {unit}</text>
             <text className="tick" x={M.left} y={11}>bpm</text>
+            {split && (
+              <g className="split">
+                <line x1={line} y1={M.top} x2={line} y2={H - M.bottom} />
+                <text className="tick" x={line - 6} y={11} textAnchor="end">Walks</text>
+                <text className="tick" x={line + 6} y={11}>Runs</text>
+              </g>
+            )}
             {seen.map((p) => <circle key={p.id} className="bubble" cx={px(p)} cy={y(p.hr)} r={Math.max(4, r(p.seconds))} fill={color(+p.date)} />)}
-            {change && (
-              <g className="change">
+            {changes.map(({ name, change }) => (
+              <g key={name} className="change">
                 <line x1={px(change.before)} y1={y(change.before.hr)} x2={px(change.after)} y2={y(change.after.hr)} markerEnd="url(#tip)" />
                 <circle cx={px(change.before)} cy={y(change.before.hr)} r="5" />
               </g>
-            )}
+            ))}
             {cur && <circle className="focus" cx={px(cur)} cy={y(cur.hr)} r={Math.max(4, r(cur.seconds)) + 3} />}
           </svg>
         )}
@@ -109,11 +119,14 @@ export default function Fitness({ workouts, all, range, units }) {
       {points.length > 0 && (
         <>
           <Readout>{cur ? `${longDate(cur.date)}: ${effort(cur.effort)} at ${cur.hr} bpm, ${duration(cur.seconds)}` : 'Point at a bubble for its workout, or choose it to open it.'}</Readout>
-          <p>
-            {change
-              ? <>The arrow: {effort(change.before.effort)} at {Math.round(change.before.hr)} bpm on average in the 6 weeks before, {effort(change.after.effort)} at {Math.round(change.after.hr)} bpm in the last 6 weeks{part < 100 && ` up to ${longDate(asOf)}`}. {[word(change.effort, bike ? 'More power' : 'Faster', bike ? 'Less power' : 'Slower'), word(change.hr, 'higher heart rate', 'lower heart rate')].filter(Boolean).join(', ')}{change.effort || change.hr ? ': ' : ''}<strong>{TEXT[change.verdict]}</strong>.</>
-              : <span className="muted">A comparison over 6 weeks shows once there are at least 3 of these workouts in the last 6 weeks and 3 in the 6 before.</span>}
-          </p>
+          <p className="muted small">{changes.length > 0 && <>The arrow{changes.length === 1 ? ' goes' : 's go'} from the average of the 6 weeks before to that of the last 6 weeks{part < 100 && ` up to ${longDate(asOf)}`}. </>}{!bike && `Walks average under ${effort(RUN_KMH)}, runs that or more.`}</p>
+          {groups.map(({ name, change }) => (
+            <p key={name}>
+              {name}: {change.verdict
+                ? <>{effort(change.before.effort)} at {Math.round(change.before.hr)} bpm before, {effort(change.after.effort)} at {Math.round(change.after.hr)} bpm lately{change.effort || change.hr ? '. ' : ': '}{[word(change.effort, bike ? 'More power' : 'Faster', bike ? 'Less power' : 'Slower'), word(change.hr, 'higher heart rate', 'lower heart rate')].filter(Boolean).join(', ')}{change.effort || change.hr ? ': ' : ''}<strong>{TEXT[change.verdict]}</strong>.</>
+                : <span className="muted">too few to compare, with {change.after.n} in the last 6 weeks and {change.before.n} in the 6 before. It takes 3 in each.</span>}
+            </p>
+          ))}
           {points.length > 1 && (
             <div className="time-slider">
               {!still && <button type="button" onClick={() => { if (!playing && part >= 100) setPart(0); setPlaying(!playing); }}>{playing ? 'Pause' : 'Play'}</button>}

@@ -48,10 +48,11 @@ try {
     }
     const bike = kind > 0.38;
     const secs = 900 + Math.floor(rand() * 2100);
+    const walk = !bike && i % 4 === 0;
     const incline = rand() < 0.75 ? 0.5 : 4;
-    const speed = bike ? 26 : 8 + done * 1.6 + rand() - (incline > 2 ? 2 : 0);
+    const speed = bike ? 26 : walk ? 5.3 + done * 0.6 : 8 + done * 1.6 + rand() - (incline > 2 ? 2 : 0);
     const power = Math.round(130 + done * 40 + rand() * 20);
-    const hr = rand() < 0.8 ? Math.round(152 - done * 12 + rand() * 10) : null;
+    const hr = rand() < 0.8 ? Math.round((walk ? 122 : 152) - done * 12 + rand() * 10) : null;
     const part = (f) => Math.round(secs * f);
     const dist = Math.round((speed / 3.6) * secs);
     const rows = [];
